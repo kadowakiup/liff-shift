@@ -1447,6 +1447,8 @@ window.onload = async function () {
   // =====================
   if (prevMonthBtn) {
     prevMonthBtn.addEventListener("click", () => {
+      // ★追加：月をまたぐ計算のバグを防ぐため、一旦日付を1日にする
+      currentDate.setDate(1); 
       currentDate.setMonth(currentDate.getMonth() - 1);
       generateCalendar(currentDate);
       updateWorktimeDisplay();
@@ -1455,6 +1457,8 @@ window.onload = async function () {
 
   if (nextMonthBtn) {
     nextMonthBtn.addEventListener("click", () => {
+      // ★追加：月をまたぐ計算のバグを防ぐため、一旦日付を1日にする
+      currentDate.setDate(1); 
       currentDate.setMonth(currentDate.getMonth() + 1);
       generateCalendar(currentDate);
       updateWorktimeDisplay();
