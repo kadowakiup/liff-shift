@@ -55,6 +55,13 @@ window.onload = async function () {
   let nationalHolidays = {}; // ★追加：祝日データを保存する変数
   let saiyoDate = "";
 
+  // 休業日設定
+  const closedDays = [
+    "2026-09-05"
+    // "2026-12-31",
+    // "2027-01-01"
+  ];
+
   // 選択中シフト情報
   let selectedShiftId = "";
   let selectedDateStr = "";
@@ -1609,6 +1616,8 @@ window.onload = async function () {
       const fullDateStr =
         `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
+      const isClosed = closedDays.includes(fullDateStr);
+
       const dayDiv = document.createElement("div");
       dayDiv.className = "day";
 
@@ -1618,8 +1627,8 @@ window.onload = async function () {
 
       const dayOfWeek = new Date(year, month, day).getDay();
       
-      if (nationalHolidays[fullDateStr]) {
-        dateSpan.style.color = "#ff4d8d"; // 祝日
+      if (isClosed || nationalHolidays[fullDateStr]) {
+        dateSpan.style.color = "#ff4d8d"; // 休業日・祝日
       } else if (dayOfWeek === 0) {
         dateSpan.style.color = "#ff4d8d"; // 日曜日
       } else if (dayOfWeek === 6) {
@@ -1628,11 +1637,21 @@ window.onload = async function () {
 
       dayDiv.appendChild(dateSpan);
 
+      if (isClosed) {
+        const closedText = document.createElement("div");
+        closedText.style.fontSize = "10px";
+        closedText.style.color = "#ff4d8d";
+        closedText.style.textAlign = "center";
+        closedText.style.marginTop = "2px";
+        closedText.textContent = "休業日";
+        dayDiv.appendChild(closedText);
+      }
+
       const dayShifts = shiftData[fullDateStr] || [];
       const hasShift = hasVisibleShiftOnDay(dayShifts) || hasAnyShiftRecordOnDay(dayShifts);
 
-      // ★変更：「 && !isLocked 」を削除し、過去日でなければ常に＋ボタンを表示する
-      if (!hasShift && isTodayOrFuture(fullDateStr)) {
+      // ▼▼ 修正：条件に「&& !isClosed」を追加して、休業日には＋ボタンを出さないようにする ▼▼
+      if (!hasShift && isTodayOrFuture(fullDateStr) && !isClosed) {
         const addBtn = document.createElement("button");
         addBtn.type = "button";
         addBtn.className = "add-shift-button";
