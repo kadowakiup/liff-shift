@@ -56,11 +56,13 @@ window.onload = async function () {
   let saiyoDate = "";
 
   // 休業日設定
-  const closedDays = [
-    "2026-09-05"
-    // "2026-12-31",
-    // "2027-01-01"
-  ];
+const closedDays = [
+  "2026-12-30",
+  "2026-12-31",
+  "2027-01-01",
+  "2027-01-02",
+  "2027-01-03"
+];
 
   // 選択中シフト情報
   let selectedShiftId = "";
