@@ -6,7 +6,9 @@
 
 window.onload = async function () {
   let isSubmitting = false;
-  
+  // 一時的に翌月移動を止めるフラグ（再開するときは false にする）
+  const isNextMonthDisabled = true;
+
   const calendarDiv = document.getElementById("calendar");
   const currentMonthSpan = document.getElementById("currentMonth");
   const resultDiv = document.getElementById("result");
@@ -56,13 +58,13 @@ window.onload = async function () {
   let saiyoDate = "";
 
   // 休業日設定
-const closedDays = [
-  "2026-12-30",
-  "2026-12-31",
-  "2027-01-01",
-  "2027-01-02",
-  "2027-01-03"
-];
+  const closedDays = [
+    "2026-12-30",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+    "2027-01-03"
+  ];
 
   // 選択中シフト情報
   let selectedShiftId = "";
@@ -294,6 +296,27 @@ const closedDays = [
     if (rejectedMsgElem) rejectedMsgElem.style.display = "none";
   }
 
+  function updateNextMonthButtonState(forceDisabled = false) {
+    if (!nextMonthBtn) return;
+
+    const shouldDisable = forceDisabled || isNextMonthDisabled;
+    nextMonthBtn.disabled = shouldDisable;
+
+    if (isNextMonthDisabled) {
+      nextMonthBtn.style.backgroundColor = "#cccccc";
+      nextMonthBtn.style.color = "#666666";
+      nextMonthBtn.style.cursor = "not-allowed";
+      nextMonthBtn.style.opacity = "0.7";
+      nextMonthBtn.style.pointerEvents = "none";
+    } else {
+      nextMonthBtn.style.backgroundColor = "";
+      nextMonthBtn.style.color = "";
+      nextMonthBtn.style.cursor = shouldDisable ? "not-allowed" : "pointer";
+      nextMonthBtn.style.opacity = shouldDisable ? "0.5" : "1";
+      nextMonthBtn.style.pointerEvents = shouldDisable ? "none" : "auto";
+    }
+  }
+
   function setButtonsDisabled(disabled) {
     if (btnEdit) btnEdit.disabled = disabled;
     if (btnDelete) btnDelete.disabled = disabled;
@@ -302,7 +325,7 @@ const closedDays = [
     if (submitMedical) submitMedical.disabled = disabled;
     if (backButton) backButton.disabled = disabled;
     if (prevMonthBtn) prevMonthBtn.disabled = disabled;
-    if (nextMonthBtn) nextMonthBtn.disabled = disabled;
+    updateNextMonthButtonState(disabled);
 
     document.querySelectorAll(".add-shift-button").forEach((btn) => {
       btn.disabled = disabled;
@@ -696,6 +719,7 @@ const closedDays = [
     updateWorktimeDisplay();
 
     monthNavDiv.style.display = "flex";
+    updateNextMonthButtonState(false);
     generateCalendar(currentDate);
   }
 
@@ -1118,34 +1142,34 @@ const closedDays = [
       }
 
       try {
-          isSubmitting = true;
-          setButtonsDisabled(true);
-          resultDiv.textContent = "保存中…";
-          resultDiv.classList.add("teisyututyu");
+        isSubmitting = true;
+        setButtonsDisabled(true);
+        resultDiv.textContent = "保存中…";
+        resultDiv.classList.add("teisyututyu");
 
-          const profile = await liff.getProfile();
-          const idToken = liff.getIDToken(); 
-          
-          // === ★追加：採用日かどうかの判定結果を文字列で用意 ===
-          const today = new Date();
-          const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-          const isSaiyoStr = (todayStr === saiyoDate) ? "true" : "false";
+        const profile = await liff.getProfile();
+        const idToken = liff.getIDToken(); 
+        
+        // === ★追加：採用日かどうかの判定結果を文字列で用意 ===
+        const today = new Date();
+        const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+        const isSaiyoStr = (todayStr === saiyoDate) ? "true" : "false";
 
-          const url =
-            GAS_URL +
-            "?action=update" +
-            "&userId=" + encodeURIComponent(profile.userId) +
-            "&idToken=" + encodeURIComponent(idToken) + 
-            "&shiftId=" + encodeURIComponent(selectedShiftId) +
-            "&date=" + encodeURIComponent(selectedDateStr) +
-            "&start=" + encodeURIComponent(newStart) +
-            "&end=" + encodeURIComponent(newEnd) +
-            "&originalStart=" + encodeURIComponent(originalStart) +
-            "&originalEnd=" + encodeURIComponent(originalEnd)+
-            "&actualStart=" + encodeURIComponent(actualStart) + 
-            "&actualEnd=" + encodeURIComponent(actualEnd) +
-            "&isSaiyo=" + encodeURIComponent(isSaiyoStr); // ★追加
-          
+        const url =
+          GAS_URL +
+          "?action=update" +
+          "&userId=" + encodeURIComponent(profile.userId) +
+          "&idToken=" + encodeURIComponent(idToken) + 
+          "&shiftId=" + encodeURIComponent(selectedShiftId) +
+          "&date=" + encodeURIComponent(selectedDateStr) +
+          "&start=" + encodeURIComponent(newStart) +
+          "&end=" + encodeURIComponent(newEnd) +
+          "&originalStart=" + encodeURIComponent(originalStart) +
+          "&originalEnd=" + encodeURIComponent(originalEnd)+
+          "&actualStart=" + encodeURIComponent(actualStart) + 
+          "&actualEnd=" + encodeURIComponent(actualEnd) +
+          "&isSaiyo=" + encodeURIComponent(isSaiyoStr); // ★追加
+        
         const data = await fetchJson(url);
 
         if (!data.success) {
@@ -1459,6 +1483,7 @@ const closedDays = [
 
   if (nextMonthBtn) {
     nextMonthBtn.addEventListener("click", () => {
+      if (isNextMonthDisabled || nextMonthBtn.disabled) return;
       // ★追加：月をまたぐ計算のバグを防ぐため、一旦日付を1日にする
       currentDate.setDate(1); 
       currentDate.setMonth(currentDate.getMonth() + 1);
@@ -1603,10 +1628,7 @@ const closedDays = [
       prevMonthBtn.disabled = diffMonths <= -1;
       prevMonthBtn.style.opacity = diffMonths <= -1 ? "0.3" : "1";
     }
-    if (nextMonthBtn) {
-      nextMonthBtn.disabled = diffMonths >= 1;
-      nextMonthBtn.style.opacity = diffMonths >= 1 ? "0.3" : "1";
-    }
+    updateNextMonthButtonState(diffMonths >= 1);
 
     const firstDay = new Date(year, month, 1);
     const lastDay = new Date(year, month + 1, 0);
